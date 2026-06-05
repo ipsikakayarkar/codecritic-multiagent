@@ -1,0 +1,53 @@
+{
+  "file": "OrderService.java",
+  "language": "java",
+  "summary": "Service class handling order CRUD operations",
+  "complexity_score": 7,
+  "functions": [
+    {
+      "name": "processOrder",
+      "lines": [12, 45],
+      "complexity": "high",
+      "issues": [
+        "deeply nested conditionals",
+        "raw type usage - Map without generics",
+        "unchecked casts from Object to double and int",
+        "magic number 1.08"
+      ]
+    },
+    {
+      "name": "deleteAll",
+      "lines": [47, 49],
+      "complexity": "low",
+      "issues": [
+        "no authorization or permission check before delete",
+        "bulk delete with no filtering"
+      ]
+    },
+    {
+      "name": "findOrder",
+      "lines": [51, 53],
+      "complexity": "low",
+      "issues": [
+        "Optional.get() called without isPresent() check"
+      ]
+    }
+  ],
+  "code_smells": [
+    "god method - processOrder does validation, calculation, persistence",
+    "magic numbers",
+    "raw types instead of generics",
+    "no input validation layer"
+  ],
+  "patterns_detected": [
+    "repository pattern",
+    "service layer",
+    "field injection via @Autowired"
+  ],
+  "metrics": {
+    "total_lines": 180,
+    "function_count": 6,
+    "max_nesting_depth": 5,
+    "comment_ratio": 0.08
+  }
+}

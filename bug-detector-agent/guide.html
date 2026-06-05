@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, sans-serif; background: #f0f4f8; color: #1a202c; }
+  .page { max-width: 900px; margin: 0 auto; padding: 40px 32px; }
+
+  h1 { font-size: 28px; color: #1a202c; margin-bottom: 6px; }
+  h2 { font-size: 18px; color: #2d3748; margin-bottom: 14px; border-bottom: 2px solid #e2e8f0; padding-bottom: 6px; }
+  .subtitle { color: #718096; font-size: 14px; margin-bottom: 36px; }
+
+  /* SECTION CARD */
+  .card { background: white; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+  /* FILE TREE */
+  .tree { font-family: monospace; font-size: 13px; line-height: 2; }
+  .tree .entry { display: flex; align-items: center; gap: 8px; }
+  .tree .entry .badge { font-size: 10px; padding: 2px 7px; border-radius: 20px; font-weight: 600; white-space: nowrap; }
+  .badge.entry-point { background: #fed7d7; color: #c53030; }
+  .badge.models  { background: #bee3f8; color: #2b6cb0; }
+  .badge.prompts { background: #fefcbf; color: #975a16; }
+  .badge.tests   { background: #c6f6d5; color: #276749; }
+  .badge.data    { background: #e9d8fd; color: #553c9a; }
+
+  /* FLOW */
+  .flow { display: flex; align-items: center; gap: 0; flex-wrap: wrap; margin: 20px 0; }
+  .box { border-radius: 10px; padding: 14px 18px; min-width: 130px; text-align: center; }
+  .box .label { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 4px; }
+  .box .name  { font-size: 14px; font-weight: 600; }
+  .box .sub   { font-size: 11px; margin-top: 3px; opacity: .75; }
+  .arrow { font-size: 22px; color: #a0aec0; padding: 0 6px; }
+
+  .box.input   { background: #ebf8ff; border: 2px solid #63b3ed; }
+  .box.agent   { background: #fff5f5; border: 2px solid #fc8181; }
+  .box.llm     { background: #fffaf0; border: 2px solid #f6ad55; }
+  .box.output  { background: #f0fff4; border: 2px solid #68d391; }
+  .box.retry   { background: #faf5ff; border: 2px dashed #b794f4; }
+
+  /* COMMANDS */
+  .cmd-block { margin-bottom: 16px; }
+  .cmd-label { font-size: 12px; font-weight: 700; color: #718096; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+  pre { background: #1a202c; color: #e2e8f0; padding: 14px 18px; border-radius: 8px; font-size: 13px; line-height: 1.7; overflow-x: auto; }
+  pre .comment { color: #718096; }
+  pre .cmd { color: #68d391; }
+  pre .flag { color: #fbd38d; }
+  pre .path { color: #90cdf4; }
+  pre .key  { color: #fc8181; }
+
+  /* AGENT LOOP */
+  .loop-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 16px 0; }
+  .loop-step { border-radius: 10px; padding: 14px 10px; text-align: center; }
+  .loop-step .icon { font-size: 22px; margin-bottom: 6px; }
+  .loop-step .step-name { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .loop-step .step-desc { font-size: 11px; color: #718096; line-height: 1.4; }
+  .ls1 { background: #ebf8ff; border: 2px solid #63b3ed; }
+  .ls2 { background: #fffaf0; border: 2px solid #f6ad55; }
+  .ls3 { background: #fff5f5; border: 2px solid #fc8181; }
+  .ls4 { background: #f0fff4; border: 2px solid #68d391; }
+  .ls5 { background: #faf5ff; border: 2px solid #b794f4; }
+
+  /* SEVERITY TABLE */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: #2d3748; color: white; padding: 10px 14px; text-align: left; }
+  td { padding: 9px 14px; border-bottom: 1px solid #e2e8f0; }
+  tr:last-child td { border-bottom: none; }
+  .sev { font-weight: 700; padding: 3px 10px; border-radius: 20px; font-size: 11px; }
+  .crit { background: #fed7d7; color: #c53030; }
+  .high { background: #feebc8; color: #c05621; }
+  .med  { background: #fefcbf; color: #975a16; }
+  .low  { background: #c6f6d5; color: #276749; }
+
+  /* PIPELINE */
+  .pipeline { display: flex; align-items: stretch; gap: 0; }
+  .pipe-stage { flex: 1; border-radius: 10px; padding: 18px 14px; text-align: center; }
+  .pipe-stage .num { font-size: 24px; font-weight: 800; margin-bottom: 4px; }
+  .pipe-stage .pname { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .pipe-stage .pdesc { font-size: 11px; line-height: 1.5; opacity: .8; }
+  .p1 { background: #ebf8ff; border: 2px solid #63b3ed; }
+  .p2 { background: #fff5f5; border: 2px solid #fc8181; }
+  .p3 { background: #f0fff4; border: 2px solid #68d391; }
+  .pipe-arrow { font-size: 28px; color: #a0aec0; display: flex; align-items: center; padding: 0 6px; }
+  .you { font-size: 10px; background: #fc8181; color: white; border-radius: 20px; padding: 2px 8px; display: inline-block; margin-top: 6px; }
+
+  .footer { text-align: center; color: #a0aec0; font-size: 12px; margin-top: 32px; }
+
+  @media print {
+    body { background: white; }
+    .page { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>Bug Detector Agent — Startup Guide</h1>
+  <p class="subtitle">How to start it · Which file is the entry point · How the flow works</p>
+
+  <!-- ── PIPELINE POSITION ─────────────────────────────── -->
+  <div class="card">
+    <h2>Where This Agent Sits in the Pipeline</h2>
+    <div class="pipeline">
+      <div class="pipe-stage p1">
+        <div class="num">1</div>
+        <div class="pname">Code Analyzer</div>
+        <div class="pdesc">Scans raw source code.<br>Outputs structured facts (no judgment).</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-stage p2">
+        <div class="num">2</div>
+        <div class="pname">Bug Detector</div>
+        <div class="pdesc">Reads the analysis JSON.<br>Assigns severity &amp; real-world consequences.</div>
+        <div class="you">YOU ARE HERE</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-stage p3">
+        <div class="num">3</div>
+        <div class="pname">Fix Suggestion</div>
+        <div class="pdesc">Reads the bug report.<br>Produces concrete code fixes.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── FILE TREE ────────────────────────────────────── -->
+  <div class="card">
+    <h2>Project File Structure</h2>
+    <div class="tree">
+      <div class="entry">📁 bug-detector-agent/</div>
+      <div class="entry" style="margin-left:24px">📄 agent.py &nbsp;<span class="badge entry-point">ENTRY POINT</span></div>
+      <div class="entry" style="margin-left:24px">📄 models.py &nbsp;<span class="badge models">Input / Output Schemas</span></div>
+      <div class="entry" style="margin-left:24px">📄 prompts.py &nbsp;<span class="badge prompts">System Prompt</span></div>
+      <div class="entry" style="margin-left:24px">📄 test_agent.py &nbsp;<span class="badge tests">Unit Tests</span></div>
+      <div class="entry" style="margin-left:24px">📄 requirements.txt</div>
+      <div class="entry" style="margin-left:24px">📄 .env.example</div>
+      <div class="entry" style="margin-left:24px">📁 sample_reports/</div>
+      <div class="entry" style="margin-left:48px">📄 order_service_analysis.json &nbsp;<span class="badge data">Sample Input</span></div>
+    </div>
+    <p style="margin-top:14px; font-size:13px; color:#718096;">
+      <strong>agent.py</strong> is the only file you run directly.
+      It imports from <strong>models.py</strong> (Pydantic schemas) and <strong>prompts.py</strong> (system prompt),
+      then calls the Claude API and writes output to <strong>sample_reports/</strong>.
+    </p>
+  </div>
+
+  <!-- ── SETUP COMMANDS ───────────────────────────────── -->
+  <div class="card">
+    <h2>Step 1 — One-Time Setup</h2>
+    <div class="cmd-block">
+      <div class="cmd-label">Navigate to the project</div>
+      <pre><span class="cmd">cd</span> <span class="path">"/Users/smahadevaswamy/Library/CloudStorage/OneDrive-GoToTechnologiesUSA,Inc/CLAUD/bug-detector-agent"</span></pre>
+    </div>
+    <div class="cmd-block">
+      <div class="cmd-label">Create virtual environment &amp; install dependencies</div>
+      <pre><span class="cmd">python3 -m venv</span> .venv
+<span class="cmd">.venv/bin/pip install</span> <span class="flag">-r</span> requirements.txt</pre>
+    </div>
+    <div class="cmd-block">
+      <div class="cmd-label">Set your API key (one-time)</div>
+      <pre><span class="cmd">cp</span> .env.example .env
+<span class="comment"># Open .env and replace the placeholder:</span>
+ANTHROPIC_API_KEY=<span class="key">sk-ant-your-key-here</span></pre>
+    </div>
+  </div>
+
+  <!-- ── RUN COMMANDS ─────────────────────────────────── -->
+  <div class="card">
+    <h2>Step 2 — How to Start the Agent</h2>
+
+    <div class="cmd-block">
+      <div class="cmd-label">▶ Option A — Run with built-in OrderService sample (no extra files needed)</div>
+      <pre>ANTHROPIC_API_KEY=<span class="key">sk-ant-...</span> <span class="cmd">.venv/bin/python</span> <span class="path">agent.py</span></pre>
+    </div>
+
+    <div class="cmd-block">
+      <div class="cmd-label">▶ Option B — Run against any Code Analyzer JSON file</div>
+      <pre>ANTHROPIC_API_KEY=<span class="key">sk-ant-...</span> <span class="cmd">.venv/bin/python</span> <span class="path">agent.py</span> <span class="flag">sample_reports/order_service_analysis.json</span></pre>
+    </div>
+
+    <div class="cmd-block">
+      <div class="cmd-label">▶ Option C — Run unit tests (no API key needed, uses mocks)</div>
+      <pre><span class="cmd">.venv/bin/python</span> <span class="path">test_agent.py</span></pre>
+    </div>
+
+    <div class="cmd-block">
+      <div class="cmd-label">▶ Use inside Python code (import API)</div>
+      <pre><span class="comment">from</span> agent <span class="comment">import</span> run_from_dict, run_from_file
+
+<span class="comment"># From a dict (e.g. Code Analyzer just ran in memory)</span>
+bug_report = run_from_dict(analysis_dict)
+
+<span class="comment"># From a saved JSON file</span>
+bug_report = run_from_file(<span class="flag">"sample_reports/order_service_analysis.json"</span>)</pre>
+    </div>
+  </div>
+
+  <!-- ── AGENT LOOP ────────────────────────────────────── -->
+  <div class="card">
+    <h2>Agent Loop — What Happens Inside agent.py</h2>
+    <div class="loop-grid">
+      <div class="loop-step ls1">
+        <div class="icon">📥</div>
+        <div class="step-name">Perceive</div>
+        <div class="step-desc">Load &amp; validate the AnalysisReport JSON with Pydantic</div>
+      </div>
+      <div class="loop-step ls2">
+        <div class="icon">🧠</div>
+        <div class="step-name">Reason</div>
+        <div class="step-desc">Send report to Claude with the Bug Detector system prompt</div>
+      </div>
+      <div class="loop-step ls3">
+        <div class="icon">⚡</div>
+        <div class="step-name">Act</div>
+        <div class="step-desc">Claude returns a BugReport JSON with severity &amp; categories</div>
+      </div>
+      <div class="loop-step ls4">
+        <div class="icon">✅</div>
+        <div class="step-name">Observe</div>
+        <div class="step-desc">Validate output with Pydantic BugReport schema</div>
+      </div>
+      <div class="loop-step ls5">
+        <div class="icon">🔄</div>
+        <div class="step-name">Repeat</div>
+        <div class="step-desc">If invalid → feed error back to Claude and retry (max 2×)</div>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <div class="flow">
+        <div class="box input"><div class="label">Input</div><div class="name">analysis JSON</div><div class="sub">from Code Analyzer</div></div>
+        <div class="arrow">→</div>
+        <div class="box agent"><div class="label">agent.py</div><div class="name">detect_bugs()</div><div class="sub">validates input</div></div>
+        <div class="arrow">→</div>
+        <div class="box llm"><div class="label">Claude API</div><div class="name">claude-sonnet</div><div class="sub">applies judgment</div></div>
+        <div class="arrow">→</div>
+        <div class="box retry"><div class="label">Validate</div><div class="name">Pydantic</div><div class="sub">retry if bad JSON</div></div>
+        <div class="arrow">→</div>
+        <div class="box output"><div class="label">Output</div><div class="name">BugReport JSON</div><div class="sub">saved to disk</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SEVERITY TABLE ───────────────────────────────── -->
+  <div class="card">
+    <h2>Bug Severity Levels — What the Agent Outputs</h2>
+    <table>
+      <tr><th>Severity</th><th>Meaning</th><th>Example</th></tr>
+      <tr>
+        <td><span class="sev crit">CRITICAL</span></td>
+        <td>Immediate exploit or data loss possible</td>
+        <td>deleteAll() with no auth check — anyone can wipe the database</td>
+      </tr>
+      <tr>
+        <td><span class="sev high">HIGH</span></td>
+        <td>Will crash or corrupt data under normal usage</td>
+        <td>Optional.get() without isPresent() → NoSuchElementException</td>
+      </tr>
+      <tr>
+        <td><span class="sev med">MEDIUM</span></td>
+        <td>Incorrect behavior under specific conditions</td>
+        <td>Unchecked cast from Object → ClassCastException on bad input</td>
+      </tr>
+      <tr>
+        <td><span class="sev low">LOW</span></td>
+        <td>Technical debt, won't crash but degrades quality</td>
+        <td>Magic number 1.08 — tax rate hardcoded, breaks when laws change</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- ── EXPECTED OUTPUT ──────────────────────────────── -->
+  <div class="card">
+    <h2>Expected Terminal Output</h2>
+    <pre><span class="comment">$ ANTHROPIC_API_KEY=sk-ant-... .venv/bin/python agent.py sample_reports/order_service_analysis.json</span>
+
+Loading analysis report from: sample_reports/order_service_analysis.json
+
+============================================================
+BUG DETECTOR REPORT
+============================================================
+{
+  <span class="flag">"file"</span>: "OrderService.java",
+  <span class="flag">"total_bugs"</span>: 5,
+  <span class="flag">"critical_count"</span>: 1,
+  <span class="flag">"high_count"</span>: 2,
+  <span class="flag">"medium_count"</span>: 1,
+  <span class="flag">"low_count"</span>: 1,
+  <span class="flag">"bugs"</span>: [
+    { <span class="flag">"id"</span>: <span class="key">"BUG-001"</span>, <span class="flag">"severity"</span>: <span class="key">"CRITICAL"</span>, <span class="flag">"category"</span>: <span class="key">"security"</span>, ... },
+    { <span class="flag">"id"</span>: <span class="key">"BUG-002"</span>, <span class="flag">"severity"</span>: <span class="key">"HIGH"</span>,     <span class="flag">"category"</span>: <span class="key">"runtime_error"</span>, ... },
+    ...
+  ]
+}
+
+Report saved to: <span class="path">sample_reports/OrderService.java_bugs.json</span></pre>
+  </div>
+
+  <div class="footer">Bug Detector Agent · Stage 2 of 3 · Built with Claude API + Pydantic</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,102 @@
+{
+  "file": "OrderService.java",
+  "language": "java",
+  "analyzed_by": "bug-detector-agent",
+  "total_bugs": 6,
+  "critical_count": 1,
+  "high_count": 2,
+  "medium_count": 1,
+  "low_count": 2,
+  "bugs": [
+    {
+      "id": "BUG-001",
+      "severity": "CRITICAL",
+      "category": "security",
+      "title": "Unauthenticated Bulk Delete with No Authorization Check",
+      "detail": "deleteAll() performs a bulk delete of all orders without any authorization or permission check. Any caller — including unauthenticated or low-privilege users — can invoke this method and wipe the entire orders table. In a REST-exposed service layer this is a single call away from complete data loss with no audit trail or rollback.",
+      "source_evidence": {
+        "function": "deleteAll",
+        "lines": [
+          47,
+          49
+        ],
+        "analyzer_flag": "no authorization or permission check before delete"
+      }
+    },
+    {
+      "id": "BUG-002",
+      "severity": "HIGH",
+      "category": "runtime_error",
+      "title": "Unchecked Cast from Object to Primitive Types Will Throw ClassCastException",
+      "detail": "processOrder() casts raw Object values from an untyped Map directly to double and int. If the underlying value is stored as a different numeric type (e.g., Integer instead of Double, or Long instead of Integer), the JVM will throw a ClassCastException at runtime, crashing the order processing flow for any affected order. Because the Map is raw-typed, the compiler cannot warn about this mismatch.",
+      "source_evidence": {
+        "function": "processOrder",
+        "lines": [
+          12,
+          45
+        ],
+        "analyzer_flag": "unchecked casts from Object to double and int"
+      }
+    },
+    {
+      "id": "BUG-003",
+      "severity": "HIGH",
+      "category": "runtime_error",
+      "title": "Optional.get() Without isPresent() Check Causes NoSuchElementException",
+      "detail": "findOrder() calls Optional.get() directly on the result of a repository lookup without first checking isPresent(). When no order exists for the given identifier — a normal and expected condition — this throws a NoSuchElementException at runtime. Callers will receive an unhandled exception instead of a proper not-found response, and this can surface as a 500 error in production APIs.",
+      "source_evidence": {
+        "function": "findOrder",
+        "lines": [
+          51,
+          53
+        ],
+        "analyzer_flag": "Optional.get() called without isPresent() check"
+      }
+    },
+    {
+      "id": "BUG-004",
+      "severity": "HIGH",
+      "category": "data_integrity",
+      "title": "Raw Map Type Bypasses Type Safety Leading to Silent Data Corruption",
+      "detail": "processOrder() uses a raw Map without generics, disabling compile-time type checking entirely. Wrong value types can be inserted into the map and flow through order calculations silently without a cast exception — for example, a String price field that happens to cast to a number in one path will produce garbage numeric results, corrupting order totals stored to the database.",
+      "source_evidence": {
+        "function": "processOrder",
+        "lines": [
+          12,
+          45
+        ],
+        "analyzer_flag": "raw type usage - Map without generics"
+      }
+    },
+    {
+      "id": "BUG-005",
+      "severity": "MEDIUM",
+      "category": "data_integrity",
+      "title": "Magic Number 1.08 Hardcodes Tax Rate, Causing Incorrect Calculations Across Regions",
+      "detail": "The hardcoded literal 1.08 inside processOrder() embeds an 8% tax rate directly in the computation logic. When tax rates change (different jurisdiction, rate update, tax-exempt orders), every affected code path must be manually hunted down and updated. In the meantime, orders will be calculated with the wrong rate, producing incorrect totals stored in the database and billed to customers.",
+      "source_evidence": {
+        "function": "processOrder",
+        "lines": [
+          12,
+          45
+        ],
+        "analyzer_flag": "magic number 1.08"
+      }
+    },
+    {
+      "id": "BUG-006",
+      "severity": "LOW",
+      "category": "maintainability",
+      "title": "God Method — processOrder Mixes Validation, Calculation, and Persistence",
+      "detail": "processOrder() is responsible for input validation, price/tax calculation, and database persistence in a single deeply nested method (max nesting depth 5). This makes unit testing individual concerns impossible without exercising all layers together, and means a change to validation logic risks inadvertently breaking persistence behavior. Future bug fixes and feature changes carry a disproportionately high regression risk.",
+      "source_evidence": {
+        "function": "processOrder",
+        "lines": [
+          12,
+          45
+        ],
+        "analyzer_flag": "god method - processOrder does validation, calculation, persistence"
+      }
+    }
+  ]
+}
